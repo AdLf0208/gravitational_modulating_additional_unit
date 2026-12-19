@@ -12,8 +12,10 @@ MIT is licence rank 0 (permissive); approval is still required.
 The item `gmut:module_gravitational_modulating_additional_unit` (paper template, stack size 1,
 rarity rare) stores one of five steps — `off` 1.0x, `low` 1.5x, `medium` 2.0x, `high` 2.5x,
 `ultra` 3.0x — in its own per-stack `gmut:vertical_speed` component. A right click cycles the step
-forward (back while sneaking), and `/gmut mode <step>`, `/gmut next`, `/gmut prev` set and cycle the
-same value; each change prints upstream's line `Vertical Speed Modifier: <step> (<mult>x)`.
+forward (back while sneaking), the registered keybind does the same (`key.gmut.vertical_speed`,
+unbound by default like upstream's key; shift turns it back), and `/gmut mode <step>`,
+`/gmut next`, `/gmut prev` set and cycle the same value; each change prints upstream's line
+`Vertical Speed Modifier: <step> (<mult>x)`.
 `/gmut info` reports where the unit is (`held` / `off_hand` / `carried(N)` / `absent`), the stored
 step, the four rule defaults and the gate. The tooltip shows the stored step and the gate line.
 
@@ -65,13 +67,14 @@ ports/tools/build-slot.sh run --job G9-gmut --port . --step check -- \
 cargo horizon-mod check --uses                             # what the package touches
 ```
 
-The in-game leg is `tools/e2e.sh` on a game the launcher built with this package:
+The in-game leg is `tools/e2e.sh` on a game the hosted pipeline built with this package:
 
 ```sh
-ports/tools/launcher-game.sh build gmut
-eval "$(ports/tools/launcher-game.sh env gmut)"
-ports/tools/build-slot.sh run --job G9-gmut --port ports/gmut --step e2e -- \
-    bash ports/gmut/tools/e2e.sh
+bash ports/tools/gh-slice.sh prepare gmut
+bash ports/tools/gh-slice.sh dispatch gmut
+bash ports/tools/gh-slice.sh mirror gmut <run-id>
 ```
 
-`notes.md` §“Validation at `0.2.1`” carries the version, bytes, sha256 and every ladder result.
+(The workflow supplies `GAME`/`CTL`/`RES`/`E2E_TMP`/`SHOT_DIR`; a local fallback leg needs a launcher-built game and `CTL` set.)
+
+`notes.md` §“Slice: the registered keybind (gap 4) at `7ec3f5b` (0.2.3, 2026-12-16)” carries the newest version, bytes, sha256 and every ladder result; the `0.2.2` and `0.2.1` sections below it are the earlier slices.
