@@ -14,9 +14,9 @@ pub mod runtime;
 mod support;
 
 use mod_api::{
-    self, ClientHost, ComponentTypesEvent, Flow, Hooks, HostSide, InteractionResult, ItemPart,
-    RegisterCommandsEvent, Registrar, RegistrationContext, RunModCommandEvent, ServerHost,
-    TooltipEvent, UseItemEvent,
+    self, ClientHost, ClientTickPostEvent, ComponentTypesEvent, Flow, Hooks, HostSide,
+    InteractionResult, ItemPart, RegisterCommandsEvent, Registrar, RegistrationContext,
+    RunModCommandEvent, ServerHost, TooltipEvent, UseItemEvent,
 };
 
 /// The mod has no settings: what it keeps is the step each unit stack carries.
@@ -48,6 +48,12 @@ impl Hooks for Mod {
         event: &mut RunModCommandEvent<'_>,
     ) -> Flow {
         support::run_command(host, event)
+    }
+
+    /// The registered key's press, on the client: it asks the server to turn the
+    /// held unit one step (there is no client-side write of the stack).
+    fn client_tick_post(&self, host: &mut dyn ClientHost, event: &mut ClientTickPostEvent) {
+        support::on_client_tick(host, event)
     }
 }
 

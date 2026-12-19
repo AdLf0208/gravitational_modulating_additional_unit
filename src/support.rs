@@ -12,15 +12,15 @@
 use std::sync::OnceLock;
 
 use mod_api::{
-    ClientHost, Command, CommandArgumentValue, CommandSource, ComponentTypesEvent, Compound, Flow,
-    Hand, HostSide, InteractionResult, ItemKey, ItemPlace, ItemStack, PlayerRef,
-    RegisterCommandsEvent, Registrar, RunModCommandEvent, ServerHost, Tag, Text, TooltipEvent,
-    UseItemEvent,
+    ClientHost, ClientTickPostEvent, Command, CommandArgumentValue, CommandSource,
+    ComponentTypesEvent, Compound, Flow, Hand, HostSide, InteractionResult, ItemKey, ItemPlace,
+    ItemStack, KeyRegistration, PlayerRef, RegisterCommandsEvent, Registrar, RunModCommandEvent,
+    ServerHost, Tag, Text, TooltipEvent, UseItemEvent,
 };
 
 use crate::runtime::{
-    Gate, ITEM, MODE_COMPONENT, Placement, Reading, Rules, VerticalSpeed, gate, mode_line,
-    shift_for,
+    Gate, ITEM, KEY_DEFAULT, KEY_ID, KEY_LABEL, MOD_ID, MODE_COMPONENT, Placement, Reading, Rules,
+    VerticalSpeed, cycle_command, gate, mode_line, shift_for,
 };
 
 /// The unit item's key, requested once at registration. The Part is attached to this item alone,
@@ -38,6 +38,30 @@ pub fn register(registrar: &mut dyn Registrar) {
     // The first registration wins; a mod is registered once per process.
     let _ = UNIT.set(item);
     registrar.item_part(item, crate::Unit);
+    // Upstream's `GMUTKeyHandler`: one key, unbound by default, that cycles the
+    // module's vertical speed. It is a player's Controls entry now, not a
+    // Mekanism one; the jar's own label is reused.
+    registrar.register_key_mapping(
+        KeyRegistration::new(KEY_ID, KEY_DEFAULT)
+            .label(KEY_LABEL)
+            .category("key.categories.misc"),
+    );
+}
+
+/// One client tick: a click of the registered key asks the server to turn the
+/// held unit one step (`/gmut next`, or `/gmut prev` while sneaking), as the
+/// player's own chat line. The step lives on the server's stack, so the client
+/// only asks; `consume_click` drops presses behind a screen and honours the
+/// mapping's own modifiers and conflict context.
+pub fn on_client_tick(host: &mut dyn ClientHost, _event: &mut ClientTickPostEvent) {
+    if !host.consume_click(MOD_ID, KEY_ID) {
+        return;
+    }
+    let sneaking = host
+        .local_player()
+        .and_then(|player| player.entity().is_shift_key_down(host))
+        .unwrap_or(false);
+    let _ = host.send_chat(cycle_command(sneaking));
 }
 
 /// Upstream's gate (`CommonPlayerTickHandler.isGravitationalModulationReady`): the worn suit
@@ -222,8 +246,10 @@ pub fn register_commands(event: &mut RegisterCommandsEvent<'_>) {
     event
         .commands
         .push(Command::op("gmut mode <speed:word>", 2));
-    event.commands.push(Command::op("gmut next", 2));
-    event.commands.push(Command::op("gmut prev", 2));
+    // next/prev are the right click's own action, scoped to the player's held
+    // unit, so they are open to everyone (the keybind sends them as the player).
+    event.commands.push(Command::new("gmut next"));
+    event.commands.push(Command::new("gmut prev"));
 }
 
 /// The steps `/gmut mode` accepts, for its usage line.

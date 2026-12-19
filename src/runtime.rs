@@ -20,6 +20,21 @@
 /// The unit's item id, as the jar's content names it.
 pub const ITEM: &str = "gmut:module_gravitational_modulating_additional_unit";
 
+/// The mod id, as the key registration and the `horizon-mods.txt` binding
+/// (`key.<id>.<name>`) name it.
+pub const MOD_ID: &str = "gmut";
+
+/// The registered key mapping's id within the mod (`KeyRegistration::new`),
+/// upstream's `vertical_speed` config item.
+pub const KEY_ID: &str = "vertical_speed";
+
+/// The translation key Controls shows for the mapping: the jar's own key line.
+pub const KEY_LABEL: &str = "key.gmut.vertical_speed";
+
+/// The mapping's default key: upstream registers its key **unbound**, so the
+/// player binds it (or the settings file does) and nothing fires meanwhile.
+pub const KEY_DEFAULT: &str = "key.keyboard.unknown";
+
 /// The component the item's chosen vertical-speed step lives in
 /// (`ModuleConfigItem` `vertical_speed` upstream, saved with the module).
 pub const MODE_COMPONENT: &str = "gmut:vertical_speed";
@@ -106,6 +121,17 @@ impl VerticalSpeed {
 /// back one step, holding nothing first goes forward.
 pub const fn shift_for(sneaking: bool) -> i32 {
     if sneaking { -1 } else { 1 }
+}
+
+/// The command a press of the registered key sends to the server, turning the
+/// held unit one step the way the right click does. The client cannot write the
+/// step itself, so the press rides the same `/gmut` command the harness uses.
+pub const fn cycle_command(sneaking: bool) -> &'static str {
+    if shift_for(sneaking) < 0 {
+        "/gmut prev"
+    } else {
+        "/gmut next"
+    }
 }
 
 /// The module's boolean config items and their defaults, as upstream's `init`.
@@ -323,6 +349,21 @@ mod tests {
     fn sneaking_turns_the_mode_switch_backwards() {
         assert_eq!(shift_for(false), 1);
         assert_eq!(shift_for(true), -1);
+    }
+
+    #[test]
+    fn the_key_is_the_jars_own_and_unbound_by_default() {
+        assert_eq!(MOD_ID, "gmut");
+        assert_eq!(KEY_ID, "vertical_speed");
+        assert_eq!(KEY_LABEL, "key.gmut.vertical_speed");
+        // Upstream registers its key unbound; the player binds it in Controls.
+        assert_eq!(KEY_DEFAULT, "key.keyboard.unknown");
+    }
+
+    #[test]
+    fn a_press_cycles_forward_and_a_sneaking_press_back() {
+        assert_eq!(cycle_command(false), "/gmut next");
+        assert_eq!(cycle_command(true), "/gmut prev");
     }
 
     #[test]
